@@ -12,3 +12,5 @@ backups/
 # regtest setup (see backend/README.md) — it's its own git repository, not
 # part of this project.
 btcpay-regtest/
+.env
+node_modules/
