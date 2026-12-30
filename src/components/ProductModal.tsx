@@ -43,7 +43,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     onClose();
   };
 
-  const isOutOfStock = product.badges?.some((b) => b.variant === 'out-of-stock');
+  const isOutOfStock =
+    product.stockStatus === 'out of stock' ||
+    (product.quantityAvailable !== undefined && product.quantityAvailable <= 0) ||
+    product.badges?.some((b) => b.variant === 'out-of-stock');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">

@@ -34,6 +34,8 @@ class ProductOut(BaseModel):
     options: list[ProductOptionOut]
     description: str | None = None
     currency: str | None = None
+    quantityAvailable: int
+    stockStatus: str
 
 
 class CategoryOut(BaseModel):

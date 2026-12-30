@@ -98,6 +98,8 @@ export interface AdminProduct {
   imageKey: string;
   images: AdminProductImage[];
   variants: AdminProductVariant[];
+  quantityAvailable: number;
+  stockStatus: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -467,4 +469,18 @@ export function fetchAuditLogs(params: {
     if (v !== undefined && v !== '') qs.set(k, String(v));
   });
   return request(`/admin/audit-logs?${qs.toString()}`);
+}
+
+// ---- Deletes --------------------------------------------------------------
+
+export function deleteAdminProduct(productId: string): Promise<void> {
+  return fetch(`${API_BASE_URL}/admin/products/${productId}`, { method: 'DELETE' }).then((res) => {
+    if (!res.ok) throw new AdminApiError(res.status, 'Failed to delete product');
+  });
+}
+
+export function deleteAdminOrder(orderId: string): Promise<void> {
+  return fetch(`${API_BASE_URL}/admin/orders/${orderId}`, { method: 'DELETE' }).then((res) => {
+    if (!res.ok) throw new AdminApiError(res.status, 'Failed to delete order');
+  });
 }

@@ -13,6 +13,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelectOptio
     <div className="bg-white border border-gray-200 hover:border-gray-300 rounded-sm p-4 flex flex-col justify-between transition-all duration-200 hover:shadow-md relative group">
       {/* Top Badges */}
       <div className="absolute top-3 left-3 z-10 flex flex-col gap-1 items-start">
+        {product.stockStatus === 'out of stock' && (
+          <div className="bg-black text-white text-[11px] font-black px-2 py-0.5 rounded-xs uppercase tracking-tight shadow-xs leading-none">
+            OUT OF<br />STOCK
+          </div>
+        )}
         {product.badges?.map((badge, idx) => {
           if (badge.variant === 'price-drop') {
             return (

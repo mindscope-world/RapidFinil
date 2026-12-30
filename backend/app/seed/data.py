@@ -24,6 +24,7 @@ CATEGORIES = [
     {"name": "Beanies", "slug": "beanies"},
     {"name": "Sun Hats", "slug": "sun-hats"},
     {"name": "Berets", "slug": "berets"},
+    {"name": "ADHD", "slug": "adhd"},
 ]
 
 _OUT_OF_STOCK_UNITS = 0
@@ -333,6 +334,24 @@ PRODUCTS = [
         "description": (
             "Wide-brim outdoor hat with an adjustable chin cord and embroidered front "
             "lettering. Built for travel, hiking, and outfitter retailers."
+        ),
+        "variants": _USD_VARIANTS,
+    },
+    {
+        "slug": "focus-fuel-adhd-bundle",
+        "name": "Focus Fuel ADHD Bundle",
+        "region": "usa",
+        "category_slug": "adhd",
+        "is_best_seller": False,
+        "has_usa_domestic_badge": True,
+        "rating": 4.7,
+        "rating_count": 91,
+        "badges": [{"text": "Best Seller", "variant": "best-seller"}],
+        "image_key": "adhd-bundle",
+        "currency": "USD",
+        "description": (
+            "USA Domestic stock focused on ADHD support — a curated bundle that ships "
+            "from the US warehouse and belongs to both the USA Domestic and ADHD categories."
         ),
         "variants": _USD_VARIANTS,
     },
