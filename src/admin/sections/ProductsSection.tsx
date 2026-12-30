@@ -144,6 +144,8 @@ const CreateProductForm: React.FC<{
   const [slugTouched, setSlugTouched] = useState(false);
   const [categorySlug, setCategorySlug] = useState('');
   const [region, setRegion] = useState<'usa' | 'eu'>('usa');
+  const [hasUsaDomesticBadge, setHasUsaDomesticBadge] = useState(false);
+  const [hasUkDomesticBadge, setHasUkDomesticBadge] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
   const [variants, setVariants] = useState<DraftVariant[]>([emptyVariant()]);
@@ -163,6 +165,8 @@ const CreateProductForm: React.FC<{
         slug,
         categorySlug,
         region,
+        hasUsaDomesticBadge,
+        hasUkDomesticBadge,
         imageKey: imageUrl || undefined,
         description: description || undefined,
         variants: variants.map((v) => ({
@@ -222,6 +226,24 @@ const CreateProductForm: React.FC<{
             <option value="usa">USA (USD)</option>
             <option value="eu">EU (EUR)</option>
           </select>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700">
+              <input
+                type="checkbox"
+                checked={hasUsaDomesticBadge}
+                onChange={(e) => setHasUsaDomesticBadge(e.target.checked)}
+              />
+              USA Domestic
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700">
+              <input
+                type="checkbox"
+                checked={hasUkDomesticBadge}
+                onChange={(e) => setHasUkDomesticBadge(e.target.checked)}
+              />
+              UK Domestic
+            </label>
+          </div>
           <textarea
             placeholder="Description"
             value={description}
@@ -597,6 +619,8 @@ const ProductRow: React.FC<{
   const [categorySlug, setCategorySlug] = useState(product.categorySlug);
   const [status, setStatus] = useState(product.status);
   const [isBestSeller, setIsBestSeller] = useState(product.isBestSeller);
+  const [hasUsaDomesticBadge, setHasUsaDomesticBadge] = useState(product.hasUsaDomesticBadge);
+  const [hasUkDomesticBadge, setHasUkDomesticBadge] = useState(product.hasUkDomesticBadge);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -625,6 +649,8 @@ const ProductRow: React.FC<{
         categorySlug,
         status,
         isBestSeller,
+        hasUsaDomesticBadge,
+        hasUkDomesticBadge,
       });
       onChanged(updated);
     } catch (e) {
@@ -709,6 +735,14 @@ const ProductRow: React.FC<{
                   <label className="flex items-center gap-2 text-xs font-semibold text-gray-700">
                     <input type="checkbox" checked={isBestSeller} onChange={(e) => setIsBestSeller(e.target.checked)} />
                     Best seller
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                    <input type="checkbox" checked={hasUsaDomesticBadge} onChange={(e) => setHasUsaDomesticBadge(e.target.checked)} />
+                    USA Domestic
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                    <input type="checkbox" checked={hasUkDomesticBadge} onChange={(e) => setHasUkDomesticBadge(e.target.checked)} />
+                    UK Domestic
                   </label>
                 </div>
                 {error && <p className="text-xs text-red-600">{error}</p>}
