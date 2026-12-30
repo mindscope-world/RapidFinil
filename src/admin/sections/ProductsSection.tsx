@@ -8,6 +8,7 @@ import {
   createAdminCategory,
   createAdminProduct,
   createAdminVariant,
+  deleteAdminProduct,
   deleteAdminProductImage,
   deleteAdminVariant,
   fetchAdminCategories,
@@ -588,7 +589,8 @@ const ProductRow: React.FC<{
   categories: AdminCategory[];
   onCategoryCreated: (category: AdminCategory) => void;
   onChanged: (p: AdminProduct) => void;
-}> = ({ product, categories, onCategoryCreated, onChanged }) => {
+  onDeleted: (id: string) => void;
+}> = ({ product, categories, onCategoryCreated, onChanged, onDeleted }) => {
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState(product.name);
   const [description, setDescription] = useState(product.description ?? '');
@@ -596,7 +598,22 @@ const ProductRow: React.FC<{
   const [status, setStatus] = useState(product.status);
   const [isBestSeller, setIsBestSeller] = useState(product.isBestSeller);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleDeleteProduct = async () => {
+    if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteAdminProduct(product.id);
+      onDeleted(product.id);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const saveDetails = async () => {
     setSaving(true);
@@ -625,16 +642,33 @@ const ProductRow: React.FC<{
         <td className="p-3">{product.categorySlug}</td>
         <td className="p-3">{product.region}</td>
         <td className="p-3">{product.status}</td>
+        <td className="p-3">
+          {product.stockStatus === 'out of stock' ? (
+            <span className="text-[10px] font-bold text-red-600">{product.stockStatus}</span>
+          ) : (
+            <span className="text-[10px] font-bold text-emerald-700">{product.stockStatus}</span>
+          )}
+          {' '}
+          ({product.quantityAvailable})
+        </td>
         <td className="p-3">{product.isBestSeller ? '★' : ''}</td>
         <td className="p-3 text-right">
           <button type="button" onClick={() => setExpanded(!expanded)} className="text-xs font-bold text-[#0066cc] cursor-pointer">
             {expanded ? 'Close' : 'Manage'}
           </button>
+          <button
+            type="button"
+            onClick={handleDeleteProduct}
+            disabled={deleting}
+            className="ml-2 text-xs font-bold text-red-600 cursor-pointer disabled:opacity-50"
+          >
+            Delete
+          </button>
         </td>
       </tr>
       {expanded && (
         <tr className="bg-amber-50/40">
-          <td colSpan={7} className="p-4">
+          <td colSpan={8} className="p-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
               <div className="space-y-3">
                 <div>
@@ -773,6 +807,7 @@ export const ProductsSection: React.FC = () => {
               <th className="p-3">Category</th>
               <th className="p-3">Region</th>
               <th className="p-3">Status</th>
+              <th className="p-3">Stock</th>
               <th className="p-3">Best Seller</th>
               <th className="p-3"></th>
             </tr>
@@ -780,14 +815,14 @@ export const ProductsSection: React.FC = () => {
           <tbody className="divide-y divide-gray-100">
             {loading && (
               <tr>
-                <td colSpan={7} className="p-4 text-center text-gray-400">
+                <td colSpan={8} className="p-4 text-center text-gray-400">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && products.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-4 text-center text-gray-400">
+                <td colSpan={8} className="p-4 text-center text-gray-400">
                   No products found.
                 </td>
               </tr>
@@ -799,6 +834,7 @@ export const ProductsSection: React.FC = () => {
                 categories={categories}
                 onCategoryCreated={onCategoryCreated}
                 onChanged={(updated) => setProducts((prev) => prev.map((row) => (row.id === updated.id ? updated : row)))}
+                onDeleted={(id) => setProducts((prev) => prev.filter((row) => row.id !== id))}
               />
             ))}
           </tbody>

@@ -5,7 +5,7 @@ import pytest
 
 from app.core.config import get_settings
 from app.core.database import async_session_factory
-from app.models.catalog import Category
+from app.models.catalog import Category, Inventory, Product, ProductVariant
 
 # A minimal valid 1x1 transparent PNG, for exercising the upload endpoint
 # without shipping a binary fixture file.
@@ -358,3 +358,125 @@ async def test_admin_categories_list_and_create(client) -> None:
     listed = await client.get("/api/v1/admin/categories", headers=_admin_headers())
     assert listed.status_code == 200
     assert any(c["slug"] == slug for c in listed.json())
+
+
+@pytest.mark.asyncio
+async def test_admin_delete_product(client, sample_product) -> None:
+    listed = await client.get("/api/v1/admin/products", headers=_admin_headers())
+    product_id = next(p["id"] for p in listed.json()["items"] if p["slug"] == sample_product["product_slug"])
+
+    deleted = await client.delete(f"/api/v1/admin/products/{product_id}", headers=_admin_headers())
+    assert deleted.status_code == 204, deleted.text
+
+    listed = await client.get("/api/v1/admin/products", headers=_admin_headers())
+    assert all(p["id"] != product_id for p in listed.json()["items"])
+
+    logs = await client.get("/api/v1/admin/audit-logs", headers=_admin_headers(), params={"entityType": "product"})
+    assert any(row["entityId"] == product_id and row["action"] == "product.delete" for row in logs.json()["items"])
+
+
+@pytest.mark.asyncio
+async def test_admin_delete_order(client, sample_product) -> None:
+    order = await _place_order(client, sample_product["variant_id"])
+    order_id = order["order"]["id"]
+
+    deleted = await client.delete(f"/api/v1/admin/orders/{order_id}", headers=_admin_headers())
+    assert deleted.status_code == 204, deleted.text
+
+    listed = await client.get("/api/v1/admin/orders", headers=_admin_headers())
+    assert all(o["id"] != order_id for o in listed.json()["items"])
+
+    logs = await client.get("/api/v1/admin/audit-logs", headers=_admin_headers(), params={"entityType": "order"})
+    assert any(row["entityId"] == order_id and row["action"] == "order.delete" for row in logs.json()["items"])
+
+
+@pytest.mark.asyncio
+async def test_admin_create_many_products_all_succeed(client) -> None:
+    """Regression test for the "stops after ~3 products" creation cap.
+
+    Creating several products in sequence must all succeed. Previously the
+    per-product in-memory SKU dedup never consulted the DB, so a variant SKU
+    colliding with an existing row (seeded or from another product) raised an
+    IntegrityError and halted creation. Now every create fetches all existing
+    variant SKUs once and suffixes collisions, so creation never stalls.
+    """
+    category_slug = await _make_category()
+    created_ids = []
+    for i in range(5):
+        slug = f"many-products-{i}-{uuid.uuid4().hex[:6]}"
+        created = await client.post(
+            "/api/v1/admin/products",
+            headers=_admin_headers(),
+            json={
+                "name": f"Many Products {i}",
+                "slug": slug,
+                "categorySlug": category_slug,
+                "region": "usa",
+                "imageKey": "classic-bear-bucket-hat",
+                # Same tier quantity on every product — same base SKU shape;
+                # slugs differ so base SKUs differ, but the point is repeated
+                # creates no longer stall.
+                "variants": [{"quantity": 10, "label": "10-Pack", "price": "85", "quantityAvailable": 20}],
+            },
+        )
+        assert created.status_code == 201, f"product {i}: {created.text}"
+        created_ids.append(created.json()["id"])
+
+    listed = await client.get("/api/v1/admin/products", headers=_admin_headers())
+    assert listed.status_code == 200
+    ids = {p["id"] for p in listed.json()["items"]}
+    assert set(created_ids) <= ids
+
+
+@pytest.mark.asyncio
+async def test_admin_sku_suffixed_when_colliding_with_existing_row(client) -> None:
+    """A variant whose base SKU already exists anywhere in the DB (seeded or
+    from another product) gets a ``-N`` suffix instead of an IntegrityError.
+
+    This is the global-uniqueness fix: ``create_product_admin`` seeds
+    ``used_skus`` with every existing ``product_variants.sku`` before looping.
+    """
+    category_slug = await _make_category()
+
+    # Product A: slug "sku-dup-a", qty 10 → SKU "SKU-DUP-A-10".
+    first = await _create_product(
+        client,
+        slug=f"sku-dup-a-{uuid.uuid4().hex[:6]}",
+        categorySlug=category_slug,
+        variants=[{"quantity": 10, "label": "10-Pack", "price": "85", "quantityAvailable": 20}],
+    )
+    first_sku = first["variants"][0]["sku"]
+
+    # Pre-insert a variant row whose SKU equals what product B's variant would
+    # generate (simulating an existing row from another product/seeded data).
+    async with async_session_factory() as session:
+        session.add(
+            ProductVariant(
+                id=uuid.uuid4(),
+                product_id=first["id"],
+                sku="SKU-DUP-B-10",
+                quantity=10,
+                label="Pre-existing",
+                price="1",
+                currency="USD",
+            )
+        )
+        await session.commit()
+
+    # Product B: slug "sku-dup-b", qty 10 → base "SKU-DUP-B-10" collides with
+    # the pre-inserted row, so it must be suffixed to "SKU-DUP-B-10-2".
+    second = await client.post(
+        "/api/v1/admin/products",
+        headers=_admin_headers(),
+        json={
+            "name": "SKU Dup B",
+            "slug": f"sku-dup-b-{uuid.uuid4().hex[:6]}",
+            "categorySlug": category_slug,
+            "region": "usa",
+            "imageKey": "classic-bear-bucket-hat",
+            "variants": [{"quantity": 10, "label": "10-Pack", "price": "90", "quantityAvailable": 5}],
+        },
+    )
+    assert second.status_code == 201, second.text
+    assert second.json()["variants"][0]["sku"] == "SKU-DUP-B-10-2", second.json()
+    assert second.json()["variants"][0]["sku"] != first_sku

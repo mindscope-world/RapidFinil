@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AdminOrder, fetchAdminOrders, updateAdminOrder } from '../adminClient';
+import { AdminOrder, deleteAdminOrder, fetchAdminOrders, updateAdminOrder } from '../adminClient';
 
 const ORDER_STATUSES = [
   'pending',
@@ -126,7 +126,21 @@ export const OrdersSection: React.FC = () => {
   const [fulfillmentStatus, setFulfillmentStatus] = useState('');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const handleDeleteOrder = async (order: AdminOrder) => {
+    if (!window.confirm(`Delete order ${order.orderNumber}? This cannot be undone.`)) return;
+    setDeletingId(order.id);
+    try {
+      await deleteAdminOrder(order.id);
+      setOrders((prev) => prev.filter((row) => row.id !== order.id));
+    } catch (e) {
+      window.alert((e as Error).message);
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const load = () => {
     setLoading(true);
@@ -226,6 +240,14 @@ export const OrdersSection: React.FC = () => {
                       className="text-xs font-bold text-[#0066cc] cursor-pointer"
                     >
                       {expanded === o.id ? 'Close' : 'Manage'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteOrder(o)}
+                      disabled={deletingId === o.id}
+                      className="ml-2 text-xs font-bold text-red-600 cursor-pointer disabled:opacity-50"
+                    >
+                      Delete
                     </button>
                   </td>
                 </tr>

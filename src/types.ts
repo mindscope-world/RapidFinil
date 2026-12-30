@@ -27,6 +27,9 @@ export interface Product {
   options: ProductOption[];
   description?: string;
   currency?: string;
+  // Real stock, resolved from variant inventory by the catalog + admin APIs.
+  quantityAvailable?: number;
+  stockStatus?: 'in stock' | 'out of stock';
 }
 
 export interface CartItem {

@@ -225,6 +225,24 @@ async def update_order(
     return await admin_service.update_order_admin(db, actor, parse_uuid(order_id, "order_id"), payload)
 
 
+@router.delete("/products/{product_id}", status_code=204)
+async def delete_product(
+    product_id: str,
+    actor: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    await admin_service.delete_product_admin(db, actor, parse_uuid(product_id, "product_id"))
+
+
+@router.delete("/orders/{order_id}", status_code=204)
+async def delete_order(
+    order_id: str,
+    actor: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    await admin_service.delete_order_admin(db, actor, parse_uuid(order_id, "order_id"))
+
+
 # ---- Compliance queue -----------------------------------------------------
 
 

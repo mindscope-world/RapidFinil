@@ -111,6 +111,8 @@ def _serialize_admin_product(product: Product) -> AdminProductOut:
             )
             for v in product.variants
         ],
+        quantityAvailable=_total_available(product),
+        stockStatus=_stock_status(product),
         createdAt=product.created_at,
         updatedAt=product.updated_at,
     )
@@ -215,7 +217,17 @@ async def create_product_admin(db: AsyncSession, actor: str, payload: AdminProdu
     if payload.imageKey:
         db.add(ProductImage(product_id=product.id, storage_key=payload.imageKey, is_primary=True))
 
-    used_skus: set[str] = set()
+    # SKUs are globally unique on product_variants.sku (DB UNIQUE constraint),
+    # so dedupe against *every* existing variant SKU, not just this product's
+    # siblings — otherwise two products sharing a pack size (e.g. both have a
+    # "10" tier) collide and product creation stops after a few creates.
+    existing_skus = {
+        row[0]
+        for row in (
+            await db.execute(select(ProductVariant.sku))
+        ).all()
+    }
+    used_skus: set[str] = set(existing_skus)
     for variant_in in payload.variants:
         sku = _unique_sku(payload.slug, variant_in.quantity, used_skus)
         used_skus.add(sku)
@@ -333,15 +345,35 @@ def _unique_sku(product_slug: str, quantity: int, existing_skus: set[str]) -> st
     return f"{base}-{n}"
 
 
+def _total_available(product: Product) -> int:
+    """Total sellable units across the product's active variants."""
+    return sum(
+        (v.inventory.quantity_available if v.inventory else 0)
+        for v in product.variants
+        if v.active
+    )
+
+
+def _stock_status(product: Product) -> str:
+    return "in stock" if _total_available(product) > 0 else "out of stock"
+
+
 async def create_variant_admin(
     db: AsyncSession, actor: str, product_id: uuid.UUID, payload: AdminProductVariantIn
 ) -> AdminProductOut:
     """Adds a new pack-size/price tier to a product's price range."""
     product = await _get_product_or_404(db, product_id)
 
+    existing_skus = {
+        row[0]
+        for row in (
+            await db.execute(select(ProductVariant.sku))
+        ).all()
+    }
+
     variant = ProductVariant(
         product_id=product.id,
-        sku=_unique_sku(product.slug, payload.quantity, {v.sku for v in product.variants}),
+        sku=_unique_sku(product.slug, payload.quantity, existing_skus),
         quantity=payload.quantity,
         label=payload.label,
         price=payload.price,
@@ -438,6 +470,25 @@ async def delete_variant_admin(
     await record_audit(db, actor, "variant.delete", "product_variant", str(variant_id), None)
     await db.commit()
     return await get_product_admin(db, product_id)
+
+
+async def delete_product_admin(
+    db: AsyncSession, actor: str, product_id: uuid.UUID
+) -> None:
+    """Hard-deletes a product and its variants/images/inventory. Order line
+    items snapshot product_name/sku/unit_price and link to variants via
+    ON DELETE SET NULL, so existing order history survives the deletion."""
+    product = await _get_product_or_404(db, product_id)
+    await record_audit(
+        db,
+        actor,
+        "product.delete",
+        "product",
+        str(product_id),
+        {"name": product.name, "slug": product.slug},
+    )
+    await db.delete(product)
+    await db.commit()
 
 
 # ---- Product images -------------------------------------------------------
@@ -686,6 +737,39 @@ async def update_order_admin(
     await record_audit(db, actor, "order.update", "order", str(order.id), changes)
     await db.commit()
     return await get_order_admin(db, order_id)
+
+
+async def delete_order_admin(
+    db: AsyncSession, actor: str, order_id: uuid.UUID
+) -> None:
+    """Hard-deletes an order and its items/payments. Refunds reference
+    payments without ON DELETE CASCADE, so they're removed first."""
+    stmt = (
+        select(Order)
+        .where(Order.id == order_id)
+        .options(
+            selectinload(Order.items),
+            selectinload(Order.payments).selectinload(Payment.refunds),
+        )
+    )
+    order = (await db.execute(stmt)).scalar_one_or_none()
+    if order is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    for payment in order.payments:
+        for refund in payment.refunds:
+            await db.delete(refund)
+
+    await record_audit(
+        db,
+        actor,
+        "order.delete",
+        "order",
+        str(order_id),
+        {"orderNumber": order.order_number, "customerEmail": order.customer_email},
+    )
+    await db.delete(order)
+    await db.commit()
 
 
 # ---- Compliance queue -----------------------------------------------------

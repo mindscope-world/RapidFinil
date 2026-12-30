@@ -45,6 +45,10 @@ def serialize_product(product: Product) -> ProductOut:
     else:
         image_key = ""
 
+    quantity_available = sum(
+        (v.inventory.quantity_available if v.inventory else 0) for v in product.variants if v.active
+    )
+
     return ProductOut(
         id=product.slug,
         name=product.name,
@@ -69,6 +73,8 @@ def serialize_product(product: Product) -> ProductOut:
         ],
         description=product.description,
         currency=symbol,
+        quantityAvailable=quantity_available,
+        stockStatus="in stock" if quantity_available > 0 else "out of stock",
     )
 
 

@@ -126,6 +126,20 @@ export default function App() {
 
   const [isSubredditModalOpen, setIsSubredditModalOpen] = useState(false);
 
+  // Maps a shop category label to the product categorySlug it filters on.
+  // Region badges (USA Domestic, UK to UK) and Best Sellers are handled
+  // separately below, since a product can carry a region badge *and* a category
+  // slug at the same time — e.g. a USA Domestic product that's also under ADHD
+  // should show under either heading.
+  const CATEGORY_SLUGS: Record<string, string> = {
+    'ADHD': 'adhd',
+    'Anxiety meds': 'anxiety-meds',
+    'Erectile dysfunction': 'erectile-dysfunction',
+    'Insomnia': 'insomnia',
+    'Pain Meds': 'pain-meds',
+    'Weight Loss': 'weight-loss',
+  };
+
   // Filter products based on search and category
   const filterList = (list: Product[]) => {
     return list.filter((p) => {
@@ -142,38 +156,20 @@ export default function App() {
         return true;
       }
 
-      switch (selectedCategory) {
-        case 'ADHD':
-          return p.categorySlug === 'adhd';
-
-        case 'Anxiety meds':
-          return p.categorySlug === 'anxiety-meds';
-
-        case 'Erectile dysfunction':
-          return p.categorySlug === 'erectile-dysfunction';
-
-        case 'Insomnia':
-          return p.categorySlug === 'insomnia';
-
-        case 'Pain Meds':
-          return p.categorySlug === 'pain-meds';
-
-        case 'Weight Loss':
-          return p.categorySlug === 'weight-loss';
-
-        case 'Best Sellers':
-          return p.category === 'bestseller';
-
-        case 'USA To USA':
-        case 'USA Domestic':
-          return !!p.hasUsaDomesticBadge;
-
-        case 'UK to UK':
-          return !!p.hasUkDomesticBadge;
-
-        default:
-          return true;
+      // Region-badge filters — independent of category, so a USA Domestic +
+      // ADHD product appears under both "USA Domestic" and "ADHD".
+      if (selectedCategory === 'USA To USA' || selectedCategory === 'USA Domestic') {
+        return !!p.hasUsaDomesticBadge;
       }
+      if (selectedCategory === 'UK to UK') {
+        return !!p.hasUkDomesticBadge;
+      }
+      if (selectedCategory === 'Best Sellers') {
+        return p.category === 'bestseller';
+      }
+
+      const slug = CATEGORY_SLUGS[selectedCategory];
+      return slug ? p.categorySlug === slug : true;
     });
   };
 

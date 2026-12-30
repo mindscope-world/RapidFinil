@@ -131,6 +131,8 @@ class AdminProductOut(BaseModel):
     imageKey: str
     images: list[AdminProductImageOut]
     variants: list[AdminProductVariantOut]
+    quantityAvailable: int
+    stockStatus: str
     createdAt: datetime
     updatedAt: datetime
 
