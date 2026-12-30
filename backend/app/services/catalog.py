@@ -4,7 +4,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.catalog import Category, Product, ProductRegion, ProductStatus
+from app.models.catalog import (
+    Category,
+    Product,
+    ProductRegion,
+    ProductStatus,
+    ProductVariant,
+)
 from app.schemas.catalog import CategoryOut, ProductBadgeOut, ProductOptionOut, ProductOut
 
 # The frontend's Product.currency field is a display symbol ('$', '€'), not
@@ -86,7 +92,11 @@ async def list_products(
     stmt = (
         select(Product)
         .where(Product.region == region, Product.status == ProductStatus.active)
-        .options(selectinload(Product.variants), selectinload(Product.images), selectinload(Product.category))
+        .options(
+            selectinload(Product.variants).selectinload(ProductVariant.inventory),
+            selectinload(Product.images),
+            selectinload(Product.category),
+        )
         .order_by(Product.created_at)
     )
     result = await db.execute(stmt)
@@ -107,7 +117,11 @@ async def get_product_by_slug(db: AsyncSession, slug: str) -> ProductOut | None:
     stmt = (
         select(Product)
         .where(Product.slug == slug, Product.status == ProductStatus.active)
-        .options(selectinload(Product.variants), selectinload(Product.images), selectinload(Product.category))
+        .options(
+            selectinload(Product.variants).selectinload(ProductVariant.inventory),
+            selectinload(Product.images),
+            selectinload(Product.category),
+        )
     )
     result = await db.execute(stmt)
     product = result.scalar_one_or_none()
