@@ -1,0 +1,4 @@
+[deploy]
+dockerfile = "Dockerfile"
+restartPolicyType = "on_deployment"
+restartPolicyMaxRetries = 10
