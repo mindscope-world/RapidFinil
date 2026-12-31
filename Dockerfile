@@ -1,3 +1,15 @@
+# Stage 1: Build the Vite frontend (bakes VITE_API_BASE_URL at build time)
+FROM node:20-alpine AS frontend
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY index.html vite.config.ts tsconfig.json ./
+COPY src ./src
+ARG VITE_API_BASE_URL=https://rapidfinil.site/api/v1
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN npm run build
+
+# Stage 2: Run the FastAPI backend serving the pre-built frontend
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -17,8 +29,7 @@ COPY backend/app ./app
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini .
 
-# Pre-built frontend (built locally via `npm run build`, committed to repo)
-COPY dist /app/dist
+COPY --from=frontend /app/dist /app/dist
 
 EXPOSE 8000
 
