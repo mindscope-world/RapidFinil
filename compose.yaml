@@ -73,6 +73,9 @@ services:
     container_name: rapidfinil-nginx
     volumes:
       - ./backend/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Built frontend (Vite output) — `npm run build` must run before
+      # `docker compose up` so dist/ exists on the deploy host.
+      - ./dist:/usr/share/nginx/html:ro
     ports:
       - "8080:80"
     depends_on:
