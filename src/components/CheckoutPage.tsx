@@ -143,13 +143,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onOrderPlaced
 
   const isAddressComplete = (form: AddressFormState) =>
     form.firstName.trim() &&
-    form.lastName.trim() &&
-    form.countryCode.trim() &&
-    form.addressLine1.trim() &&
-    form.city.trim() &&
-    form.county.trim() &&
-    form.postalCode.trim() &&
-    form.phone.trim();
+    form.lastName.trim();
 
   const handleApplyCoupon = () => {
     if (!couponCode.trim()) return;
@@ -360,12 +354,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onOrderPlaced
       </div>
       <div className="sm:col-span-2">
         <label htmlFor={`${idPrefix}-country`} className="block text-xs font-semibold text-gray-700 mb-1">
-          Country / Region *
+          Country / Region
         </label>
         <div className="relative">
           <select
             id={`${idPrefix}-country`}
-            required
             value={form.countryCode}
             onChange={(e) => update('countryCode', e.target.value)}
             className="w-full appearance-none px-3 py-2 border border-gray-300 rounded text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#fed000]"
@@ -382,12 +375,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onOrderPlaced
       </div>
       <div className="sm:col-span-2">
         <label htmlFor={`${idPrefix}-address1`} className="block text-xs font-semibold text-gray-700 mb-1">
-          Street address *
+          Street address
         </label>
         <input
           id={`${idPrefix}-address1`}
           type="text"
-          required
           placeholder="House number and street name"
           value={form.addressLine1}
           onChange={(e) => update('addressLine1', e.target.value)}
@@ -403,12 +395,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onOrderPlaced
       </div>
       <div>
         <label htmlFor={`${idPrefix}-city`} className="block text-xs font-semibold text-gray-700 mb-1">
-          Town / City *
+          Town / City
         </label>
         <input
           id={`${idPrefix}-city`}
           type="text"
-          required
           value={form.city}
           onChange={(e) => update('city', e.target.value)}
           className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-[#fed000]"
@@ -416,12 +407,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onOrderPlaced
       </div>
       <div>
         <label htmlFor={`${idPrefix}-state`} className="block text-xs font-semibold text-gray-700 mb-1">
-          State *
+          State
         </label>
         <input
           id={`${idPrefix}-state`}
           type="text"
-          required
           value={form.county}
           onChange={(e) => update('county', e.target.value)}
           className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-[#fed000]"
@@ -429,12 +419,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onOrderPlaced
       </div>
       <div>
         <label htmlFor={`${idPrefix}-zip`} className="block text-xs font-semibold text-gray-700 mb-1">
-          ZIP Code *
+          ZIP Code
         </label>
         <input
           id={`${idPrefix}-zip`}
           type="text"
-          required
           value={form.postalCode}
           onChange={(e) => update('postalCode', e.target.value)}
           className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-[#fed000]"
@@ -442,12 +431,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onOrderPlaced
       </div>
       <div>
         <label htmlFor={`${idPrefix}-phone`} className="block text-xs font-semibold text-gray-700 mb-1">
-          Phone *
+          Phone
         </label>
         <input
           id={`${idPrefix}-phone`}
           type="tel"
-          required
           value={form.phone}
           onChange={(e) => update('phone', e.target.value)}
           className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-[#fed000]"

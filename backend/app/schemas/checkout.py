@@ -7,12 +7,12 @@ class ShippingAddressIn(BaseModel):
     firstName: str
     lastName: str
     companyName: str | None = None
-    addressLine1: str
+    addressLine1: str | None = None
     addressLine2: str | None = None
-    city: str
+    city: str | None = None
     county: str | None = None
     postalCode: str | None = None
-    countryCode: str
+    countryCode: str | None = None
     phone: str | None = None
 
 
