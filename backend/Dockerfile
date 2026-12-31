@@ -5,18 +5,10 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Install Node.js for frontend build
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nodejs npm \
+    && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Build frontend
-COPY package.json package-lock.json ./
-RUN npm install
-COPY . .
-RUN npm run build
-
-# Install Python backend
 COPY backend/pyproject.toml .
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir .
@@ -24,6 +16,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY backend/app ./app
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini .
+
+# Pre-built frontend (built locally via `npm run build`, committed to repo)
+COPY dist /app/dist
 
 EXPOSE 8000
 
