@@ -2,7 +2,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: backend/Dockerfile
+      dockerfile: Dockerfile
     container_name: rapidfinil-api
     env_file:
       - ./backend/.env
@@ -30,7 +30,7 @@ services:
   worker:
     build:
       context: .
-      dockerfile: backend/Dockerfile
+      dockerfile: Dockerfile
     container_name: rapidfinil-worker
     command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=info"]
     env_file:
