@@ -67,6 +67,12 @@ if _dist_dir.exists():
         name="favicon",
     )
 
+    @app.get("/")
+    async def _root() -> FileResponse:
+        # SPA entrypoint for the root path — the {full_path:path} catch-all
+        # below does not match "/", so the homepage needs its own route.
+        return FileResponse(_dist_dir / "index.html")
+
     @app.get("/{full_path:path}")
     async def _spa_fallback(full_path: str):
         # Don't swallow API, upload, or health routes — they're matched
