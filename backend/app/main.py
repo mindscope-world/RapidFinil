@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.system import router as system_router
@@ -49,3 +49,28 @@ app.include_router(v1_router)
 _uploads_dir = Path(settings.uploads_dir)
 _uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=_uploads_dir), name="uploads")
+
+# --- Serve the Vite-built frontend (production) ---
+# dist/ is produced by `npm run build` and bundled into the image by the
+# Dockerfile's frontend build stage. Assets are immutable (Vite hashes
+# filenames) so they can be cached aggressively.
+_dist_dir = Path(__file__).resolve().parent.parent / "dist"
+if _dist_dir.exists():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=_dist_dir / "assets"),
+        name="assets",
+    )
+    app.mount(
+        "/favicon.jpg",
+        StaticFiles(directory=_dist_dir),
+        name="favicon",
+    )
+
+    @app.get("/{full_path:path}")
+    async def _spa_fallback(full_path: str):
+        # Don't swallow API, upload, or health routes — they're matched
+        # earlier by their own routers/mounts, but guard anyway.
+        if full_path.startswith(("api/", "uploads/", "assets", "favicon.jpg")):
+            raise HTTPException(status_code=404)
+        return FileResponse(_dist_dir / "index.html")
